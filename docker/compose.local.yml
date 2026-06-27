@@ -1,0 +1,33 @@
+# Local development infrastructure: PostgreSQL with a persistent volume.
+#
+# Usage:
+#   make up      # start
+#   make down    # stop
+#   make logs    # tail logs
+#
+# Default connection string (override via environment variables):
+#   postgresql://app:app@localhost:5432/user_registration
+
+name: ura
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: ura-postgres-local
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_DB: ${POSTGRES_DB:-user_registration}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app} -d ${POSTGRES_DB:-user_registration}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

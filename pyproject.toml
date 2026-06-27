@@ -1,0 +1,95 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "user-registration-api"
+version = "0.1.0"
+description = "A user registration and activation API built with FastAPI following hexagonal architecture."
+readme = "README.md"
+requires-python = ">=3.14"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "Sébastien Chazallet", email = "pythoniste@protonmail.com" }]
+keywords = ["fastapi", "hexagonal-architecture", "ports-and-adapters", "asyncpg", "postgresql"]
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.34",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.7",
+    "asyncpg>=0.31",
+    "argon2-cffi>=23.1",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.9",
+    "mypy>=1.14",
+    "bandit>=1.8",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "pytest-cov>=6.0",
+    "pytest-bdd>=8.1",
+    "pyhamcrest>=2.1",
+    # httpx2: maintained successor to httpx (by Pydantic Services). Starlette's
+    # TestClient prefers it and warns when falling back to the unmaintained httpx.
+    "httpx2>=2.5",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["user_registration_api"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D203",   # one-blank-line-before-class — conflicts with D211
+    "D213",   # multi-line-summary-second-line — conflicts with D212
+    "COM812", # missing-trailing-comma — conflicts with the formatter
+    "ISC001", # single-line-implicit-concat — conflicts with the formatter
+    "DJ",     # flake8-django — not a Django project
+    "ANN401", # any-type — needed in a few generic signatures
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D", "ANN", "PLR2004", "SLF001", "INP001"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+# importlib mode: import each test file by path, so same-basename files
+# (e.g. test_smoke.py) can coexist across tests/unit, tests/integration, tests/e2e
+# without __init__.py packages.
+addopts = ["--import-mode=importlib"]
+testpaths = ["tests"]
+markers = [
+    "integration: tests that require real infrastructure (Docker services)",
+    "e2e: end-to-end behaviour-driven tests (pytest-bdd)",
+]
+filterwarnings = [
+    # pytest-bdd 8.1.0 still calls deprecated pytest fixture-registration internals
+    # (nodeid/baseid as strings). Harmless forward-compat warning; not yet fixed on
+    # pytest-bdd master as of 2026-06. Remove these once pytest-bdd ships a fix.
+    "ignore:Passing nodeid to _register_fixture is deprecated:Warning",
+    "ignore:Passing baseid to FixtureDef is deprecated:Warning",
+]
+
+[tool.coverage.run]
+source = ["user_registration_api"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
