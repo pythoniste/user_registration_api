@@ -33,6 +33,20 @@ one-line change once those wheels are available.
 Sources: [asyncpg on PyPI](https://pypi.org/project/asyncpg/) ·
 [Python 3.15 wheel readiness table](https://status.fedoralovespython.org/wheels_py315/).
 
+## Build roadmap
+
+The project is built in small, reviewable steps (one or more commits each):
+
+- [x] **Step 0 — Foundations** — tooling, CI, Makefile, test harness, runnable shell, local infra.
+- [x] **Step 1 — Domain** — entities, value objects, events, errors, and ports (inputs/outputs).
+- [ ] **Step 2 — Application** — use cases (`RegisterUser`, `ActivateAccount`).
+- [ ] **Step 3 — Database** — asyncpg pool + hand-written SQL repositories.
+- [ ] **Step 4 — Email** — third-party SMTP adapter (treated as an external service).
+- [ ] **Step 5 — REST** — FastAPI endpoints, request/response schemas, Basic Auth, exception handlers.
+- [ ] **Step 6 — Docker** — deliverable Dockerfile + Compose (app + PostgreSQL).
+- [ ] **Step 7 — Docs** — architecture diagram + final run instructions.
+- [ ] **Step 8 — Bonus** — alternative data adapters (SQLAlchemy Core) behind the same port.
+
 ## Foundations (step 0)
 
 Before any business logic, this step establishes the engineering baseline the rest of the
@@ -53,6 +67,26 @@ project builds on:
 - **Local infrastructure** — a PostgreSQL service (`docker/compose.local.yml`, Compose project
   `ura`) for `make up`.
 - **License** — BSD-3-Clause.
+
+## Domain (step 1)
+
+The pure core — no infrastructure, no framework. Following hexagonal architecture, the
+domain holds both the model and the ports:
+
+- **Entities** — `User` (aggregate root, mutated via `activate()`) and `ActivationCode`
+  (frozen; 4-digit, 1-minute expiry, constant-time comparison). Identity is a **UUIDv7**
+  `public_id`, minted through a port.
+- **Events** — `UserRegisteredEvent`, `UserActivatedEvent` (immutable facts).
+- **Errors** — a `DomainError` hierarchy where each class carries a message template and its
+  accepted context keys; each error maps to an HTTP status at the REST boundary.
+- **Ports** — `domain/inputs/` (driving: base `Service`) and `domain/outputs/` (driven:
+  repositories, unit of work, and gateways — clock, id/code generators, password hasher,
+  email sender, event publisher).
+- **Layered model config** — a strict `DomainModel` base (`extra="forbid"`, …); events add
+  `frozen`, the mutable `User` adds `validate_assignment`.
+
+Everything here is covered by unit tests; the ports are validated structurally once adapters
+implement them (steps 2–3).
 
 ## Quickstart
 
