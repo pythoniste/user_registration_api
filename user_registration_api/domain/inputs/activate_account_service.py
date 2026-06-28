@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from user_registration_api.domain.inputs.services import Service
+
+if TYPE_CHECKING:
+    from user_registration_api.domain.entities import User
 
 __all__ = ["ActivateAccountService"]
 
@@ -13,7 +16,7 @@ __all__ = ["ActivateAccountService"]
 class ActivateAccountService(Service, Protocol):
     """Activates a user account with a 4-digit code (Basic Auth)."""
 
-    async def activate(self, email: str, password: str, code: str) -> None:
+    async def activate(self, email: str, password: str, code: str) -> User:
         """Activate the account identified by ``email`` / ``password``.
 
         Raises:

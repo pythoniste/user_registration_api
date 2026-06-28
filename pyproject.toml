@@ -59,6 +59,10 @@ ignore = [
 # so type-only imports cannot move into a TYPE_CHECKING block.
 "user_registration_api/domain/entities.py" = ["TC003"]
 "user_registration_api/domain/events.py" = ["TC003"]
+"user_registration_api/infrastructure/rest/schemas.py" = ["TC001", "TC003"]
+# FastAPI needs route annotation types at runtime (request bodies, dependencies,
+# response models), so they cannot move into a TYPE_CHECKING block.
+"user_registration_api/infrastructure/rest/routes.py" = ["TC001"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -71,9 +75,9 @@ warn_unreachable = true
 warn_redundant_casts = true
 warn_unused_ignores = true
 
-# asyncpg and httpx2 may not ship type information; treat them as untyped rather than failing.
+# These third-party libraries may not ship type information; treat them as untyped.
 [[tool.mypy.overrides]]
-module = ["asyncpg", "asyncpg.*", "httpx2", "httpx2.*"]
+module = ["asyncpg", "asyncpg.*", "httpx2", "httpx2.*", "argon2", "argon2.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
