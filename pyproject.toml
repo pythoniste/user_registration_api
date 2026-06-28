@@ -17,6 +17,7 @@ dependencies = [
     "uvicorn[standard]>=0.34",
     "pydantic>=2.10",
     "pydantic-settings>=2.7",
+    "email-validator>=2.2",
     "asyncpg>=0.31",
     "argon2-cffi>=23.1",
 ]
@@ -56,6 +57,10 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "D", "ANN", "PLR2004", "SLF001", "INP001"]
+# Pydantic models need their annotation types available at runtime,
+# so type-only imports cannot move into a TYPE_CHECKING block.
+"user_registration_api/domain/entities.py" = ["TC003"]
+"user_registration_api/domain/events.py" = ["TC003"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -93,3 +98,8 @@ branch = true
 
 [tool.coverage.report]
 show_missing = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    '\.\.\.',
+    '@(abc\.)?abstractmethod',
+]

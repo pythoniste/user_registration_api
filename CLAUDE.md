@@ -39,8 +39,10 @@ All via `make` (wraps `uv`):
 
 ```
 user_registration_api/
-├── domain/          # Pure: Pydantic entities, domain exceptions (→ HTTP), ports (Protocol)
-├── application/     # Use cases: RegisterUser, ActivateAccount (orchestrate ports)
+├── domain/          # Pure: entities, value objects, events, errors, and ports
+│   ├── inputs/      # driving ports (primary): base Service protocol, use-case contracts
+│   └── outputs/     # driven ports (secondary): repositories, unit of work, gateways
+├── application/     # Use-case implementations (RegisterUser, ActivateAccount) + DTOs
 ├── infrastructure/
 │   ├── db/          # asyncpg pool, hand-written SQL repository (implements the port)
 │   ├── email/       # third-party SMTP adapter + in-memory fake
@@ -53,10 +55,11 @@ The **domain never imports infrastructure**. Every external dependency sits behi
 ## Conventions
 
 - **Pydantic only** — entities, DTOs, settings (`pydantic-settings`). No dataclasses.
-- **Ports are `@runtime_checkable` Protocols** in `domain/`. Adapters implement them structurally.
+- **Model config is layered**: domain models extend `DomainModel` (`extra="forbid"`, `validate_default`, `str_strip_whitespace`); events add `frozen=True`, entities add `validate_assignment=True`. Wire conventions (camelCase via `to_camel`) live on the REST DTO base — never in the domain.
+- **Ports are `@runtime_checkable` Protocols** in the domain, split into `domain/inputs/` (driving / primary) and `domain/outputs/` (driven / secondary). Infrastructure adapters implement the output ports structurally. Gateway ports use a `_port.py` file suffix; repositories and the unit of work do not.
 - **Exception hierarchy → HTTP**: domain errors use keyword-only `__init__`; a single REST handler module maps each error to its status code.
 - **Async everywhere** (asyncpg, FastAPI).
-- **Identity**: the external identifier is a UUID `public_id`; the database primary key never leaves the system boundary.
+- **Identity**: the external identifier is a **UUIDv7** `public_id`, minted via the `IdGenerator` port (time-ordered → better index locality on PostgreSQL); the database primary key never leaves the system boundary.
 - **Security**: passwords hashed with **Argon2**; activation codes generated with `secrets`, never `random`.
 - **Google docstrings**, `__all__` per module, `from __future__ import annotations`.
 
