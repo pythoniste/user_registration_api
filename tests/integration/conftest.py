@@ -17,12 +17,16 @@ _TEST_DATABASE_URL = os.environ.get(
     "postgresql://app:app@localhost:5433/user_registration",
 )
 
+# Named tuple to dodge a ruff-format bug that strips the parentheses from an
+# inline ``except (A, B):`` clause, turning it into invalid Python 3 syntax.
+_DB_UNAVAILABLE = (OSError, asyncpg.PostgresError)
+
 
 @pytest.fixture
 async def pg_pool():
     try:
         pool = await asyncpg.create_pool(_TEST_DATABASE_URL, min_size=1, max_size=5)
-    except (OSError, asyncpg.PostgresError):
+    except _DB_UNAVAILABLE:
         pytest.skip("PostgreSQL is not available for integration tests")
     try:
         async with pool.acquire() as connection:
