@@ -39,7 +39,7 @@ The project is built in small, reviewable steps (one or more commits each):
 
 - [x] **Step 0 — Foundations** — tooling, CI, Makefile, test harness, runnable shell, local infra.
 - [x] **Step 1 — Domain** — entities, value objects, events, errors, and ports (inputs/outputs).
-- [ ] **Step 2 — Application** — use cases (`RegisterUser`, `ActivateAccount`).
+- [x] **Step 2 — Application** — use cases (`RegisterUser`, `ActivateAccount`).
 - [ ] **Step 3 — Database** — asyncpg pool + hand-written SQL repositories.
 - [ ] **Step 4 — Email** — third-party SMTP adapter (treated as an external service).
 - [ ] **Step 5 — REST** — FastAPI endpoints, request/response schemas, Basic Auth, exception handlers.
@@ -87,6 +87,25 @@ domain holds both the model and the ports:
 
 Everything here is covered by unit tests; the ports are validated structurally once adapters
 implement them (steps 2–3).
+
+## Application (step 2)
+
+The use-case layer — pure orchestration over the domain ports, still no infrastructure:
+
+- **Use cases** — `RegisterUser` and `ActivateAccount`, concrete service classes with their
+  ports injected at construction (clock, id/code generators, password hasher, the unit of
+  work, email sender, event publisher).
+- **Atomic registration** — the user and the activation code are persisted, and the
+  third-party email is sent, all within a single transaction; if the email fails, everything
+  rolls back and no user is created. `UserRegisteredEvent` is published only **after** a
+  successful commit (never on rollback).
+- **Activation** — checks run in order: credentials → already-active → code match → expiry,
+  so the most specific error surfaces (401 / 409 / 400 / 410).
+- **Driving ports** — `domain/inputs/` declares the contracts (`RegisterUserService`,
+  `ActivateAccountService`) the inbound adapters depend on; the application classes implement
+  them structurally.
+- **Tests** — every path covered with in-memory fakes (including a unit of work that really
+  rolls back) plus contract-conformance checks. Fully deterministic, zero infrastructure.
 
 ## Quickstart
 
