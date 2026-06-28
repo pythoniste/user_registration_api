@@ -1,0 +1,24 @@
+# Ephemeral PostgreSQL for integration tests (data on tmpfs — fast, disposable).
+#
+# Used by `make test-integration`. Runs on port 5433 so it can coexist with the
+# persistent local database (compose.local.yml, port 5432).
+
+name: ura-test
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: ura-postgres-test
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: user_registration
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d user_registration"]
+      interval: 2s
+      timeout: 3s
+      retries: 10

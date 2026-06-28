@@ -40,7 +40,7 @@ The project is built in small, reviewable steps (one or more commits each):
 - [x] **Step 0 — Foundations** — tooling, CI, Makefile, test harness, runnable shell, local infra.
 - [x] **Step 1 — Domain** — entities, value objects, events, errors, and ports (inputs/outputs).
 - [x] **Step 2 — Application** — use cases (`RegisterUser`, `ActivateAccount`).
-- [ ] **Step 3 — Database** — asyncpg pool + hand-written SQL repositories.
+- [x] **Step 3 — Database** — asyncpg pool + hand-written SQL repositories.
 - [ ] **Step 4 — Email** — third-party SMTP adapter (treated as an external service).
 - [ ] **Step 5 — REST** — FastAPI endpoints, request/response schemas, Basic Auth, exception handlers.
 - [ ] **Step 6 — Docker** — deliverable Dockerfile + Compose (app + PostgreSQL).
@@ -106,6 +106,23 @@ The use-case layer — pure orchestration over the domain ports, still no infras
   them structurally.
 - **Tests** — every path covered with in-memory fakes (including a unit of work that really
   rolls back) plus contract-conformance checks. Fully deterministic, zero infrastructure.
+
+## Database (step 3)
+
+The first infrastructure adapters — hand-written SQL over **asyncpg**, no ORM:
+
+- **Schema** — two tables applied idempotently from `schema.sql`: `users` keyed by its
+  `public_id` (UUIDv7 → good index locality) and `activation_codes` referencing it, plus an
+  index for the "latest code" lookup.
+- **Repositories** — `SqlUserRepository` and `SqlActivationCodeRepository` run parameterised
+  SQL and rebuild domain entities with `model_validate`; only entity columns are selected, so
+  the table internals never leak.
+- **Unit of work** — `SqlUnitOfWork` owns one connection and one transaction; both
+  repositories share it, so their writes commit or roll back together.
+- **Tests** — one integration file per adapter (PyHamcrest), including a real commit-vs-rollback
+  check. They **skip automatically when no database is reachable**, so `make check` stays green
+  without Docker; `make test-integration` spins up an ephemeral PostgreSQL (tmpfs) to run them
+  for real.
 
 ## Quickstart
 
