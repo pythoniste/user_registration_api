@@ -1,0 +1,19 @@
+# Keep the build context small: only pyproject.toml, uv.lock and the package
+# are needed by the Dockerfile.
+
+.venv/
+.git/
+.github/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+tests/
+docker/
+*.md
+.dockerignore
+Dockerfile

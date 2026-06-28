@@ -2,5 +2,6 @@
 
 from .activate_account import ActivateAccount
 from .register_user import RegisterUser
+from .resend_activation_code import ResendActivationCode
 
-__all__ = ["ActivateAccount", "RegisterUser"]
+__all__ = ["ActivateAccount", "RegisterUser", "ResendActivationCode"]

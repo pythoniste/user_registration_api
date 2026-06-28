@@ -43,7 +43,7 @@ The project is built in small, reviewable steps (one or more commits each):
 - [x] **Step 3 — Database** — asyncpg pool + hand-written SQL repositories.
 - [x] **Step 4 — Email** — third-party email adapter over HTTP, captured locally with Mailpit.
 - [x] **Step 5 — REST** — FastAPI endpoints, request/response schemas, Basic Auth, exception handlers.
-- [ ] **Step 6 — Docker** — deliverable Dockerfile + Compose (app + PostgreSQL).
+- [x] **Step 6 — Docker** — deliverable Dockerfile + Compose (app + PostgreSQL + Mailpit).
 - [ ] **Step 7 — Docs** — architecture diagram + final run instructions.
 - [ ] **Step 8 — Bonus** — alternative data adapters (SQLAlchemy Core) behind the same port.
 
@@ -142,9 +142,10 @@ The third-party email adapter — the SMTP service is modelled as an external **
 
 The HTTP boundary — FastAPI wired to the use cases:
 
-- **Endpoints** — `POST /api/v1/users` (register → `201` + `UserResponse`) and
+- **Endpoints** — `POST /api/v1/users` (register → `201` + `UserResponse`),
   `POST /api/v1/users/activation` (activate → `200`; **Basic Auth** carries the credentials,
-  the body carries the code).
+  the body carries the code), and `POST /api/v1/users/activation-code` (resend a fresh code for a
+  pending account → `202`; **Basic Auth**, no body — handy once the 1-minute code has expired).
 - **Schemas** — request/response DTOs on a **camelCase** wire base; `UserResponse` never
   exposes the password hash.
 - **Error mapping** — a single handler turns each `DomainError` into its HTTP status
@@ -154,23 +155,97 @@ The HTTP boundary — FastAPI wired to the use cases:
   adapter↔contract conformity at the injection site.
 - **Gateway adapters** — `SystemClock`, `Uuid7Generator`, `SecretsCodeGenerator` (`secrets`),
   `Argon2PasswordHasher`, `LoggingEventPublisher`.
-- **Tests** — in-process endpoint tests (TestClient + stubbed use cases) cover every status and
-  error mapping; a **real-stack end-to-end** journey (pytest-bdd) registers, reads the code from
-  **Mailpit**, and activates — skipped automatically when the stack is down.
+- **Configurable code TTL** — `ActivationSettings` exposes `ACTIVATION_CODE_TTL_SECONDS`
+  (default `60`, i.e. the one-minute policy), injected into the register/resend use cases so the
+  production default stays the énoncé's one minute.
+- **Tests** — in-process endpoint tests (TestClient + stubbed use cases) cover every status,
+  schema, and error mapping; the full real-stack journey lives in the
+  [end-to-end](#end-to-end-tests) suite.
+
+## Docker (step 6)
+
+The deliverable: the whole stack runs with **nothing installed but Docker** (a test
+requirement, respected to the letter).
+
+- **Multi-stage `Dockerfile`** — a `uv` builder syncs the locked dependencies into a venv
+  (`--frozen --no-install-project --no-dev`, bytecode-compiled); the slim runtime stage copies
+  only that venv and the application source (`PYTHONPATH=/app`). Dependency layers are cached on
+  the lockfile, so source edits rebuild fast. A `HEALTHCHECK` polls `/health`; the container runs
+  `uvicorn user_registration_api.main:app`.
+- **Deliverable `compose.yaml`** — three services: `app`, `postgres` (17-alpine), and `mailpit`.
+  The app waits for PostgreSQL to be **healthy** (`pg_isready`) before starting, and the database
+  schema is applied automatically at startup (lifespan). All wiring is via environment
+  (`DATABASE_URL`, `EMAIL_API_URL`, `EMAIL_FROM_ADDRESS`); only the API (`8000`) and the Mailpit
+  UI (`8025`) are published.
+- **Make targets** — `make build` / `make start` (detached) / `make stop` / `make stack-logs`
+  wrap the deliverable stack, distinct from the dev-infra targets (`make up` / `make run`) and the
+  ephemeral test stack used by `make check`.
+
+```bash
+docker compose up --build      # or: make start
+```
 
 ## Quickstart
 
-> Requires only **Docker** and **Docker Compose**.
+> Requires only **Docker** and **Docker Compose** — nothing else to install.
 
 ```bash
-make up        # start PostgreSQL + Mailpit
-make run       # run the API on http://localhost:8000
+docker compose up --build      # API + PostgreSQL + Mailpit
 ```
 
-Interactive API docs: <http://localhost:8000/docs>
+- API: <http://localhost:8000> · interactive docs: <http://localhost:8000/docs>
+- Mailpit (captured activation emails): <http://localhost:8025>
 
-Try it: `POST /api/v1/users` to register, read the code in **Mailpit** (<http://localhost:8025>),
-then `POST /api/v1/users/activation` (Basic Auth) to activate.
+Try it: `POST /api/v1/users` to register, read the 4-digit code in Mailpit, then
+`POST /api/v1/users/activation` (Basic Auth) to activate. The schema is created automatically
+on startup.
+
+See [docs/manual-test.md](./docs/manual-test.md) for a full step-by-step walkthrough — with
+`curl` and the **`ura-cli`** client (`uv run ura-cli user <email>` / `code <email> <code>` /
+`resend <email>`).
+
+### Local development (running the API outside a container)
+
+```bash
+make up         # start PostgreSQL + Mailpit
+make run        # run the API locally on http://localhost:8000
+make check      # quality + all tests
+```
+
+## Command-line client (`ura-cli`)
+
+A thin Python client over the HTTP API, for manual testing and demos — exposed as a console
+script (`[project.scripts]`), so no extra install is needed beyond `make install`:
+
+```bash
+uv run ura-cli user alice@example.com        # register                (POST /users)
+uv run ura-cli code alice@example.com 0042   # activate with the code  (POST /users/activation)
+uv run ura-cli resend alice@example.com      # email a fresh code      (POST /users/activation-code)
+```
+
+Each command prints the HTTP status and response body and exits non-zero on failure (handy in
+scripts). It is configurable through `URA_CLI_BASE_URL` (default `http://localhost:8000`) and
+`URA_CLI_PASSWORD` (the fixed demo password). See
+[docs/manual-test.md](./docs/manual-test.md) for the full walkthrough.
+
+## End-to-end tests
+
+Two **pytest-bdd** (Gherkin) scenarios run the real application — real asyncpg pool, real HTTP
+email client — against the ephemeral PostgreSQL + Mailpit stack, registering and activating over
+HTTP exactly as a client would, and reading the 4-digit code straight from the **Mailpit** API:
+
+- **Happy path** — register → a code is emailed → activate → the account is active.
+- **Expiry, resend & re-activation** — let the code lapse (`410`), regenerate a fresh one, let it
+  lapse again, then finally activate; re-activating an already-active account returns `409` while
+  the account stays active. Account state is asserted against the **persisted PostgreSQL row**, not
+  the last HTTP response, so it holds even after an error.
+
+The step definitions share **parametrized auxiliaries** (`succeeds=…`, `active=…`, `new=…`) — one
+function serves both a positive and a negative step. Code lifetime is a single knob,
+`URA_E2E_TTL_SECONDS` (default `3`): it feeds **both** the server's TTL (via
+`ACTIVATION_CODE_TTL_SECONDS`) **and** the test's wait helper, so the very same steps exercise
+expiry fast in CI or against the real one-minute window (`URA_E2E_TTL_SECONDS=60`). The suite
+**skips automatically** when the stack is down, keeping a bare `pytest` green without Docker.
 
 ## Development
 

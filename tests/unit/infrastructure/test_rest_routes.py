@@ -21,6 +21,7 @@ from user_registration_api.domain import (
 from user_registration_api.infrastructure.rest.dependencies import (
     provide_activate_account,
     provide_register_user,
+    provide_resend_activation_code,
 )
 from user_registration_api.main import create_app
 
@@ -58,12 +59,23 @@ class _StubActivateService:
         return self._returns
 
 
-def _client(*, register=None, activate=None):
+class _StubResendService:
+    def __init__(self, *, raises=None):
+        self._raises = raises
+
+    async def resend(self, email, password):
+        if self._raises is not None:
+            raise self._raises
+
+
+def _client(*, register=None, activate=None, resend=None):
     app = create_app()
     if register is not None:
         app.dependency_overrides[provide_register_user] = lambda: register
     if activate is not None:
         app.dependency_overrides[provide_activate_account] = lambda: activate
+    if resend is not None:
+        app.dependency_overrides[provide_resend_activation_code] = lambda: resend
     return TestClient(app)
 
 
@@ -142,5 +154,37 @@ def test_activate_already_active_returns_409():
     client = _client(activate=_StubActivateService(raises=AccountAlreadyActiveError()))
 
     response = client.post("/api/v1/users/activation", json={"code": "0042"}, auth=(_EMAIL, _PASSWORD))
+
+    assert response.status_code == 409
+
+
+def test_resend_returns_202():
+    client = _client(resend=_StubResendService())
+
+    response = client.post("/api/v1/users/activation-code", auth=(_EMAIL, _PASSWORD))
+
+    assert response.status_code == 202
+
+
+def test_resend_without_credentials_returns_401():
+    client = _client(resend=_StubResendService())
+
+    response = client.post("/api/v1/users/activation-code")
+
+    assert response.status_code == 401
+
+
+def test_resend_invalid_credentials_returns_401():
+    client = _client(resend=_StubResendService(raises=InvalidCredentialsError()))
+
+    response = client.post("/api/v1/users/activation-code", auth=(_EMAIL, "wrong"))
+
+    assert response.status_code == 401
+
+
+def test_resend_for_active_account_returns_409():
+    client = _client(resend=_StubResendService(raises=AccountAlreadyActiveError()))
+
+    response = client.post("/api/v1/users/activation-code", auth=(_EMAIL, _PASSWORD))
 
     assert response.status_code == 409

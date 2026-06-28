@@ -1,6 +1,6 @@
 """Domain layer: entities, events, and errors — pure and infrastructure-free."""
 
-from .entities import ActivationCode, User, UserStatus
+from .entities import ACTIVATION_CODE_TTL, ActivationCode, User, UserStatus
 from .events import DomainEvent, UserActivatedEvent, UserRegisteredEvent
 from .exceptions import (
     AccountAlreadyActiveError,
@@ -13,6 +13,7 @@ from .exceptions import (
 )
 
 __all__ = [
+    "ACTIVATION_CODE_TTL",
     "AccountAlreadyActiveError",
     "ActivationCode",
     "ActivationCodeExpiredError",

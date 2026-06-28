@@ -5,7 +5,7 @@
 
 .PHONY: help install lock run test-unit test-integration test-e2e test-all cov \
         lint format format-check typecheck security quality check \
-        up down logs clean
+        up down logs build start stop stack-logs clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -71,8 +71,8 @@ check: quality ## Full local gate: quality + ALL tests (integration included; sp
 		docker compose -f docker/compose.test.yml down; \
 		exit $$status
 
-# --- Local infrastructure (Docker) -----------------------------------------
-up: ## Start local infrastructure (PostgreSQL)
+# --- Local infrastructure for `make run` (Docker) --------------------------
+up: ## Start local infrastructure (PostgreSQL + Mailpit) for `make run`
 	docker compose -f docker/compose.local.yml up -d
 
 down: ## Stop local infrastructure
@@ -80,6 +80,19 @@ down: ## Stop local infrastructure
 
 logs: ## Tail local infrastructure logs
 	docker compose -f docker/compose.local.yml logs -f
+
+# --- Deliverable stack: the whole app in containers (compose.yaml) ---------
+build: ## Build the application Docker image
+	docker compose build
+
+start: ## Start the full stack (API + PostgreSQL + Mailpit) in the background
+	docker compose up -d
+
+stop: ## Stop the full stack and remove its containers
+	docker compose down
+
+stack-logs: ## Tail the full stack logs
+	docker compose logs -f
 
 # --- Housekeeping ----------------------------------------------------------
 clean: ## Remove caches and build artifacts
