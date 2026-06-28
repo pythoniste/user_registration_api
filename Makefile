@@ -60,7 +60,12 @@ security: ## Security scan with bandit
 
 quality: lint format-check typecheck security ## Run all static quality checks
 
-check: quality test-all ## Full local gate: quality + all tests
+check: quality ## Full local gate: quality + ALL tests (integration included; spins up PostgreSQL)
+	docker compose -f docker/compose.test.yml up -d --wait
+	uv run pytest; \
+		status=$$?; \
+		docker compose -f docker/compose.test.yml down; \
+		exit $$status
 
 # --- Local infrastructure (Docker) -----------------------------------------
 up: ## Start local infrastructure (PostgreSQL)

@@ -41,7 +41,7 @@ The project is built in small, reviewable steps (one or more commits each):
 - [x] **Step 1 — Domain** — entities, value objects, events, errors, and ports (inputs/outputs).
 - [x] **Step 2 — Application** — use cases (`RegisterUser`, `ActivateAccount`).
 - [x] **Step 3 — Database** — asyncpg pool + hand-written SQL repositories.
-- [ ] **Step 4 — Email** — third-party SMTP adapter (treated as an external service).
+- [x] **Step 4 — Email** — third-party email adapter over HTTP, captured locally with Mailpit.
 - [ ] **Step 5 — REST** — FastAPI endpoints, request/response schemas, Basic Auth, exception handlers.
 - [ ] **Step 6 — Docker** — deliverable Dockerfile + Compose (app + PostgreSQL).
 - [ ] **Step 7 — Docs** — architecture diagram + final run instructions.
@@ -120,16 +120,30 @@ The first infrastructure adapters — hand-written SQL over **asyncpg**, no ORM:
 - **Unit of work** — `SqlUnitOfWork` owns one connection and one transaction; both
   repositories share it, so their writes commit or roll back together.
 - **Tests** — one integration file per adapter (PyHamcrest), including a real commit-vs-rollback
-  check. They **skip automatically when no database is reachable**, so `make check` stays green
-  without Docker; `make test-integration` spins up an ephemeral PostgreSQL (tmpfs) to run them
-  for real.
+  check. They **skip automatically when no database is reachable** (a bare `pytest` stays green
+  without Docker); `make check` and `make test-integration` spin up an ephemeral PostgreSQL
+  (tmpfs) to run them for real.
+
+## Email (step 4)
+
+The third-party email adapter — the SMTP service is modelled as an external **HTTP API**:
+
+- **`HttpEmailSender`** — posts the activation code to a configurable endpoint via **httpx2**;
+  any transport error, timeout, or non-2xx response becomes `EmailDeliveryError`, which (during
+  registration) rolls the whole transaction back.
+- **Local capture** — `docker/compose.local.yml` runs **Mailpit**; the sender targets its
+  `/api/v1/send` API and the message is readable in the Mailpit UI at <http://localhost:8025>.
+- **Config** — `EmailSettings` (`EMAIL_API_URL`, `EMAIL_FROM_ADDRESS`, `EMAIL_TIMEOUT_SECONDS`);
+  the timeout bounds how long the registration transaction stays open during the external call.
+- **Tests** — unit tests via **httpx2 `MockTransport`** (request shape, error mapping, port
+  conformity); no network required.
 
 ## Quickstart
 
 > Requires only **Docker** and **Docker Compose**.
 
 ```bash
-make up        # start PostgreSQL
+make up        # start PostgreSQL + Mailpit
 make run       # run the API on http://localhost:8000
 ```
 
@@ -141,8 +155,8 @@ _(So far the API only exposes `GET /health`; the registration endpoints come nex
 
 ```bash
 make install   # sync dependencies (uv)
-make check     # quality (lint + format + types + security) + all tests
-make test-unit # unit tests only
+make check     # quality + ALL tests, integration included (spins up an ephemeral PostgreSQL via Docker)
+make test-unit # unit tests only (fast, no Docker)
 ```
 
 See [CLAUDE.md](./CLAUDE.md) for the full engineering standard and architecture.

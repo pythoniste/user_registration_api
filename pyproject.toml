@@ -20,6 +20,7 @@ dependencies = [
     "email-validator>=2.2",
     "asyncpg>=0.31",
     "argon2-cffi>=23.1",
+    "httpx2>=2.5",
 ]
 
 [dependency-groups]
@@ -32,9 +33,6 @@ dev = [
     "pytest-cov>=6.0",
     "pytest-bdd>=8.1",
     "pyhamcrest>=2.1",
-    # httpx2: maintained successor to httpx (by Pydantic Services). Starlette's
-    # TestClient prefers it and warns when falling back to the unmaintained httpx.
-    "httpx2>=2.5",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -56,7 +54,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106", "S107", "D", "ANN", "PLR2004", "SLF001", "INP001"]
+"tests/**" = ["S101", "S105", "S106", "S107", "EM101", "EM102", "TRY003", "ARG001", "ARG002", "D", "ANN", "PLR2004", "SLF001", "INP001"]
 # Pydantic models need their annotation types available at runtime,
 # so type-only imports cannot move into a TYPE_CHECKING block.
 "user_registration_api/domain/entities.py" = ["TC003"]
@@ -73,9 +71,9 @@ warn_unreachable = true
 warn_redundant_casts = true
 warn_unused_ignores = true
 
-# asyncpg does not ship type information; treat it as untyped rather than failing.
+# asyncpg and httpx2 may not ship type information; treat them as untyped rather than failing.
 [[tool.mypy.overrides]]
-module = ["asyncpg", "asyncpg.*"]
+module = ["asyncpg", "asyncpg.*", "httpx2", "httpx2.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

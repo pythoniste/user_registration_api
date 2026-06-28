@@ -35,8 +35,7 @@ class SqlUserRepository:
     async def get_by_email(self, email: str) -> User | None:
         """Return the user with ``email``, or ``None`` if absent."""
         record = await self._connection.fetchrow(
-            "SELECT public_id, email, password_hash, status, created_at, activated_at "
-            "FROM users WHERE email = $1",
+            "SELECT public_id, email, password_hash, status, created_at, activated_at FROM users WHERE email = $1",
             email,
         )
         return User.model_validate(dict(record)) if record is not None else None
@@ -44,8 +43,7 @@ class SqlUserRepository:
     async def update(self, user: User) -> None:
         """Persist changes to an existing user."""
         await self._connection.execute(
-            "UPDATE users SET email = $2, password_hash = $3, status = $4, activated_at = $5 "
-            "WHERE public_id = $1",
+            "UPDATE users SET email = $2, password_hash = $3, status = $4, activated_at = $5 WHERE public_id = $1",
             user.public_id,
             str(user.email),
             user.password_hash,
