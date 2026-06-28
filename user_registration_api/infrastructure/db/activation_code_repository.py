@@ -24,8 +24,7 @@ class SqlActivationCodeRepository:
     async def add(self, activation_code: ActivationCode) -> None:
         """Persist a new activation code."""
         await self._connection.execute(
-            "INSERT INTO activation_codes (user_public_id, code, created_at, expires_at) "
-            "VALUES ($1, $2, $3, $4)",
+            "INSERT INTO activation_codes (user_public_id, code, created_at, expires_at) VALUES ($1, $2, $3, $4)",
             activation_code.user_public_id,
             activation_code.code,
             activation_code.created_at,
