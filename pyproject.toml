@@ -56,7 +56,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "D", "ANN", "PLR2004", "SLF001", "INP001"]
+"tests/**" = ["S101", "S105", "S106", "S107", "D", "ANN", "PLR2004", "SLF001", "INP001"]
 # Pydantic models need their annotation types available at runtime,
 # so type-only imports cannot move into a TYPE_CHECKING block.
 "user_registration_api/domain/entities.py" = ["TC003"]
@@ -79,6 +79,8 @@ asyncio_mode = "auto"
 # (e.g. test_smoke.py) can coexist across tests/unit, tests/integration, tests/e2e
 # without __init__.py packages.
 addopts = ["--import-mode=importlib"]
+# Put the project root on sys.path so tests can import shared helpers (tests.fakes).
+pythonpath = ["."]
 testpaths = ["tests"]
 markers = [
     "integration: tests that require real infrastructure (Docker services)",
