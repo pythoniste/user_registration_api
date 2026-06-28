@@ -859,6 +859,7 @@ dependencies = [
     { name = "asyncpg" },
     { name = "email-validator" },
     { name = "fastapi" },
+    { name = "httpx2" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "uvicorn", extra = ["standard"] },
@@ -867,7 +868,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "bandit" },
-    { name = "httpx2" },
     { name = "mypy" },
     { name = "pyhamcrest" },
     { name = "pytest" },
@@ -883,6 +883,7 @@ requires-dist = [
     { name = "asyncpg", specifier = ">=0.31" },
     { name = "email-validator", specifier = ">=2.2" },
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "httpx2", specifier = ">=2.5" },
     { name = "pydantic", specifier = ">=2.10" },
     { name = "pydantic-settings", specifier = ">=2.7" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34" },
@@ -891,7 +892,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "bandit", specifier = ">=1.8" },
-    { name = "httpx2", specifier = ">=2.5" },
     { name = "mypy", specifier = ">=1.14" },
     { name = "pyhamcrest", specifier = ">=2.1" },
     { name = "pytest", specifier = ">=8.3" },

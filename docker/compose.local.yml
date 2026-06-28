@@ -29,5 +29,13 @@ services:
       retries: 5
     restart: unless-stopped
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: ura-mailpit-local
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI + send API (open http://localhost:8025 to read captured mail)
+    restart: unless-stopped
+
 volumes:
   postgres_data:

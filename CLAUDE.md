@@ -25,7 +25,7 @@ All via `make` (wraps `uv`):
 - `make install` — sync dependencies
 - `make test-unit` / `make test-integration` / `make test-all`
 - `make quality` — lint + format-check + typecheck + security
-- `make check` — quality + all tests (the local gate)
+- `make check` — quality + ALL tests incl. integration (spins up an ephemeral PostgreSQL); the local gate
 - `make run` — run the API locally
 - `make up` / `make down` — local infrastructure (PostgreSQL) via Docker
 
