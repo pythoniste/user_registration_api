@@ -13,6 +13,12 @@ A small, production-grade API to **register and activate users**, built with **F
 Python · FastAPI · asyncpg · PostgreSQL · Docker.
 **No ORM**: the data access layer is hand-written SQL behind a port (ports & adapters).
 
+## Architecture
+
+Hexagonal (**ports & adapters**): a pure domain at the centre, driving/driven adapters around it.
+Full write-up with diagrams — ports & adapters, the register/activate and expiry/resend
+sequences, and the Docker deployment — in **[docs/architecture.md](./docs/architecture.md)**.
+
 ## Why Python 3.14 (and not 3.15)
 
 The project targets **Python 3.14**, the latest stable release at the time of writing.
@@ -44,7 +50,7 @@ The project is built in small, reviewable steps (one or more commits each):
 - [x] **Step 4 — Email** — third-party email adapter over HTTP, captured locally with Mailpit.
 - [x] **Step 5 — REST** — FastAPI endpoints, request/response schemas, Basic Auth, exception handlers.
 - [x] **Step 6 — Docker** — deliverable Dockerfile + Compose (app + PostgreSQL + Mailpit).
-- [ ] **Step 7 — Docs** — architecture diagram + final run instructions.
+- [x] **Step 7 — Docs** — architecture diagrams ([docs/architecture.md](./docs/architecture.md)) + final run instructions.
 - [ ] **Step 8 — Bonus** — alternative data adapters (SQLAlchemy Core) behind the same port.
 
 ## Foundations (step 0)
@@ -184,6 +190,22 @@ requirement, respected to the letter).
 ```bash
 docker compose up --build      # or: make start
 ```
+
+## Documentation & architecture (step 7)
+
+The final step gathers the deliverable documentation, so the project can be read, run, and
+reviewed without spelunking the code:
+
+- **Architecture** — [docs/architecture.md](./docs/architecture.md) lays out the dependency rule
+  and the layer map, with four **Mermaid** diagrams (rendered natively by GitHub): the ports &
+  adapters overview, the register→activate sequence (showing the atomic transaction and the
+  ordered activation checks), the expiry→resend→re-activation sequence, and the Docker Compose
+  deployment.
+- **Run & test instructions** — the [Quickstart](#quickstart) and [Development](#development)
+  sections below, plus a step-by-step [manual-test walkthrough](./docs/manual-test.md) (`curl` and
+  `ura-cli`, with an error-case table).
+- **Engineering standard** — [CLAUDE.md](./CLAUDE.md) records the conventions the whole codebase
+  follows (hexagonal layering, the three test levels, lint/type/security gates).
 
 ## Quickstart
 
