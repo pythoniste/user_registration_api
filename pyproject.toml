@@ -36,6 +36,9 @@ dev = [
     "pytest-cov>=6.0",
     "pytest-bdd>=8.1",
     "pyhamcrest>=2.1",
+    # Dev-only: the ZeroMQ adapter (step 8) is a demonstration transport, exercised
+    # by tests but never wired into the app, so it stays out of the runtime image.
+    "pyzmq>=27",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -63,6 +66,7 @@ ignore = [
 "user_registration_api/domain/entities.py" = ["TC003"]
 "user_registration_api/domain/events.py" = ["TC003"]
 "user_registration_api/infrastructure/rest/schemas.py" = ["TC001", "TC003"]
+"user_registration_api/infrastructure/zmq/protocol.py" = ["TC001", "TC003"]
 # FastAPI needs route annotation types at runtime (request bodies, dependencies,
 # response models), so they cannot move into a TYPE_CHECKING block.
 "user_registration_api/infrastructure/rest/routes.py" = ["TC001"]
@@ -80,7 +84,7 @@ warn_unused_ignores = true
 
 # These third-party libraries may not ship type information; treat them as untyped.
 [[tool.mypy.overrides]]
-module = ["asyncpg", "asyncpg.*", "httpx2", "httpx2.*", "argon2", "argon2.*"]
+module = ["asyncpg", "asyncpg.*", "httpx2", "httpx2.*", "argon2", "argon2.*", "zmq", "zmq.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

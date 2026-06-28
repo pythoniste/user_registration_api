@@ -51,7 +51,7 @@ The project is built in small, reviewable steps (one or more commits each):
 - [x] **Step 5 — REST** — FastAPI endpoints, request/response schemas, Basic Auth, exception handlers.
 - [x] **Step 6 — Docker** — deliverable Dockerfile + Compose (app + PostgreSQL + Mailpit).
 - [x] **Step 7 — Docs** — architecture diagrams ([docs/architecture.md](./docs/architecture.md)) + final run instructions.
-- [ ] **Step 8 — Bonus** — alternative data adapters (SQLAlchemy Core) behind the same port.
+- [x] **Step 8 — Bonus** — a second inbound transport (**ZeroMQ REP**) over the same input ports ([docs/bonus.md](./docs/bonus.md)).
 
 ## Foundations (step 0)
 
@@ -206,6 +206,20 @@ reviewed without spelunking the code:
   `ura-cli`, with an error-case table).
 - **Engineering standard** — [CLAUDE.md](./CLAUDE.md) records the conventions the whole codebase
   follows (hexagonal layering, the three test levels, lint/type/security gates).
+- **Technical notes & evolutions** — [docs/improvements.md](./docs/improvements.md) explains the
+  deliberate trade-offs (atomicity) and how they would scale to production: transactional outbox,
+  event-driven email, RabbitMQ pub/sub, and cross-cutting concerns (observability, security,
+  RFC 9457 error bodies).
+
+## Bonus — a second transport: ZeroMQ REP (step 8)
+
+A demonstration that the use cases are **transport-agnostic**: alongside the REST adapter, a
+**ZeroMQ `REP`** adapter drives the very same input ports over a request/reply socket — the domain
+and application are untouched. It is intentionally **not wired into the running app** (REST
+dependency injection is unchanged, `pyzmq` is a dev-only dependency absent from the runtime image);
+it is validated by **unit and integration tests** only. The wire protocol, the error rendering, the
+`ROUTER`/`DEALER` concurrency variant, and the rationale are in
+**[docs/bonus.md](./docs/bonus.md)**.
 
 ## Quickstart
 
