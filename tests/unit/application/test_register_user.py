@@ -91,6 +91,26 @@ async def test_register_is_atomic_when_email_fails():
     assert uow.rolled_back is True
 
 
+async def test_register_honors_configured_code_ttl():
+    uow = InMemoryUnitOfWork()
+    use_case = RegisterUser(
+        uow=uow,
+        clock=FixedClock(_NOW),
+        id_generator=FixedIdGenerator(_USER_ID),
+        password_hasher=FakePasswordHasher(),
+        code_generator=FixedCodeGenerator("0042"),
+        email_sender=RecordingEmailSender(),
+        event_publisher=RecordingEventPublisher(),
+        code_ttl=timedelta(seconds=5),
+    )
+
+    await use_case.register(_EMAIL, "s3cret")
+
+    code = await uow.activation_codes.get_latest_for_user(_USER_ID)
+    assert code is not None
+    assert code.expires_at == _NOW + timedelta(seconds=5)
+
+
 def test_register_user_satisfies_its_contract():
     use_case = _make_use_case(uow=InMemoryUnitOfWork())
 

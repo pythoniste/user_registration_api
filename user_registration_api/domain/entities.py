@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 from uuid import UUID
 
@@ -12,7 +12,10 @@ from pydantic import ConfigDict, EmailStr, Field
 from user_registration_api.domain.base import DomainModel
 from user_registration_api.domain.exceptions import AccountAlreadyActiveError
 
-__all__ = ["ActivationCode", "User", "UserStatus"]
+__all__ = ["ACTIVATION_CODE_TTL", "ActivationCode", "User", "UserStatus"]
+
+# How long an activation code stays valid (a domain rule).
+ACTIVATION_CODE_TTL = timedelta(minutes=1)
 
 
 class UserStatus(StrEnum):

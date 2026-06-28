@@ -23,6 +23,9 @@ dependencies = [
     "httpx2>=2.5",
 ]
 
+[project.scripts]
+ura-cli = "user_registration_api.cli:main"
+
 [dependency-groups]
 dev = [
     "ruff>=0.9",
@@ -54,7 +57,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106", "S107", "EM101", "EM102", "TRY003", "ARG001", "ARG002", "D", "ANN", "PLR2004", "SLF001", "INP001"]
+"tests/**" = ["S101", "S105", "S106", "S107", "EM101", "EM102", "TRY003", "ARG001", "ARG002", "ARG005", "D", "ANN", "PLR2004", "SLF001", "INP001"]
 # Pydantic models need their annotation types available at runtime,
 # so type-only imports cannot move into a TYPE_CHECKING block.
 "user_registration_api/domain/entities.py" = ["TC003"]

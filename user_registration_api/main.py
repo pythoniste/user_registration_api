@@ -19,6 +19,7 @@ from user_registration_api.infrastructure.db import DatabaseSettings, close_pool
 from user_registration_api.infrastructure.email import EmailSettings
 from user_registration_api.infrastructure.rest.errors import register_exception_handlers
 from user_registration_api.infrastructure.rest.routes import router
+from user_registration_api.infrastructure.settings import ActivationSettings
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -39,6 +40,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.pool = await create_pool(DatabaseSettings())
     app.state.email_client = httpx2.AsyncClient(timeout=email_settings.timeout_seconds)
     app.state.email_settings = email_settings
+    app.state.activation_settings = ActivationSettings()
     try:
         yield
     finally:

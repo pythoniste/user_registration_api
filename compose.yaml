@@ -1,0 +1,41 @@
+# Deliverable stack: the API plus its dependencies. Run with `docker compose up --build`.
+#
+#   API      → http://localhost:8000      (docs at /docs)
+#   Mailpit  → http://localhost:8025      (captured activation emails)
+
+name: user-registration-api
+
+services:
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://app:app@postgres:5432/user_registration
+      EMAIL_API_URL: http://mailpit:8025/api/v1/send
+      EMAIL_FROM_ADDRESS: noreply@user-registration.local
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: user_registration
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d user_registration"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"   # web UI + API to read the activation emails
+    restart: unless-stopped

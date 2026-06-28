@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from user_registration_api.domain import (
+    ACTIVATION_CODE_TTL,
     ActivationCode,
     EmailAlreadyRegisteredError,
     User,
@@ -13,6 +13,8 @@ from user_registration_api.domain import (
 )
 
 if TYPE_CHECKING:
+    from datetime import timedelta
+
     from user_registration_api.domain.outputs import (
         Clock,
         CodeGenerator,
@@ -24,8 +26,6 @@ if TYPE_CHECKING:
     )
 
 __all__ = ["RegisterUser"]
-
-_CODE_TTL = timedelta(minutes=1)
 
 
 class RegisterUser:
@@ -48,6 +48,7 @@ class RegisterUser:
         code_generator: CodeGenerator,
         email_sender: EmailSender,
         event_publisher: EventPublisher,
+        code_ttl: timedelta = ACTIVATION_CODE_TTL,
     ) -> None:
         """Initialize with the ports the use case depends on."""
         self._uow = uow
@@ -57,6 +58,7 @@ class RegisterUser:
         self._code_generator = code_generator
         self._email_sender = email_sender
         self._event_publisher = event_publisher
+        self._code_ttl = code_ttl
 
     async def register(self, email: str, password: str) -> User:
         """Register a user and send them an activation code."""
@@ -74,7 +76,7 @@ class RegisterUser:
                 user_public_id=user.public_id,
                 code=self._code_generator.generate(),
                 created_at=now,
-                expires_at=now + _CODE_TTL,
+                expires_at=now + self._code_ttl,
             )
             await uow.users.add(user)
             await uow.activation_codes.add(code)

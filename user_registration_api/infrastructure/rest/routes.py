@@ -6,6 +6,7 @@ from user_registration_api.infrastructure.rest.dependencies import (
     ActivateAccountDep,
     BasicAuthDep,
     RegisterUserDep,
+    ResendActivationCodeDep,
 )
 from user_registration_api.infrastructure.rest.mappers import to_user_response
 from user_registration_api.infrastructure.rest.schemas import ActivationRequest, RegisterRequest, UserResponse
@@ -35,3 +36,9 @@ async def activate_account(
         code=body.code,
     )
     return to_user_response(user)
+
+
+@router.post("/users/activation-code", status_code=status.HTTP_202_ACCEPTED)
+async def resend_activation_code(credentials: BasicAuthDep, service: ResendActivationCodeDep) -> None:
+    """Issue and email a fresh activation code for a pending account (Basic Auth)."""
+    await service.resend(email=credentials.username, password=credentials.password)
