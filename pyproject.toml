@@ -73,6 +73,11 @@ warn_unreachable = true
 warn_redundant_casts = true
 warn_unused_ignores = true
 
+# asyncpg does not ship type information; treat it as untyped rather than failing.
+[[tool.mypy.overrides]]
+module = ["asyncpg", "asyncpg.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 # importlib mode: import each test file by path, so same-basename files

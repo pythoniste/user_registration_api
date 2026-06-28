@@ -26,8 +26,12 @@ run: ## Run the API locally (http://localhost:8000)
 test-unit: ## Run unit tests
 	uv run pytest tests/unit -x -q
 
-test-integration: ## Run integration tests (requires `make up`)
-	uv run pytest tests/integration -m integration
+test-integration: ## Run integration tests against an ephemeral PostgreSQL
+	docker compose -f docker/compose.test.yml up -d --wait
+	uv run pytest tests/integration -m integration; \
+		status=$$?; \
+		docker compose -f docker/compose.test.yml down; \
+		exit $$status
 
 test-e2e: ## Run end-to-end BDD tests
 	uv run pytest tests/e2e -m e2e
