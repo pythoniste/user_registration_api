@@ -22,8 +22,15 @@ class UnitOfWork(Protocol):
     back if an exception propagates — which is what makes registration atomic.
     """
 
-    users: UserRepository
-    activation_codes: ActivationCodeRepository
+    @property
+    def users(self) -> UserRepository:
+        """The user repository bound to this transaction."""
+        ...
+
+    @property
+    def activation_codes(self) -> ActivationCodeRepository:
+        """The activation-code repository bound to this transaction."""
+        ...
 
     async def __aenter__(self) -> Self:
         """Enter the transactional context."""

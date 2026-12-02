@@ -1,7 +1,7 @@
 """Unit test for the health endpoint.
 
-Uses Starlette's ``TestClient`` (in-process ASGI, no network) as a context
-manager so the application lifespan runs too.
+Uses Starlette's ``TestClient`` without entering its context manager, so the
+lifespan (which now opens a real database pool) does not run.
 """
 
 from fastapi.testclient import TestClient
@@ -10,8 +10,7 @@ from user_registration_api.main import app
 
 
 def test_health_returns_ok() -> None:
-    with TestClient(app) as client:
-        response = client.get("/health")
+    response = TestClient(app).get("/health")
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}

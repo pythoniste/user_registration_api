@@ -22,3 +22,9 @@ services:
       interval: 2s
       timeout: 3s
       retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: ura-mailpit-test
+    ports:
+      - "8125:8025"   # HTTP API + UI (8125 to coexist with local Mailpit on 8025)

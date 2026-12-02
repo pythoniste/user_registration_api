@@ -42,7 +42,7 @@ The project is built in small, reviewable steps (one or more commits each):
 - [x] **Step 2 — Application** — use cases (`RegisterUser`, `ActivateAccount`).
 - [x] **Step 3 — Database** — asyncpg pool + hand-written SQL repositories.
 - [x] **Step 4 — Email** — third-party email adapter over HTTP, captured locally with Mailpit.
-- [ ] **Step 5 — REST** — FastAPI endpoints, request/response schemas, Basic Auth, exception handlers.
+- [x] **Step 5 — REST** — FastAPI endpoints, request/response schemas, Basic Auth, exception handlers.
 - [ ] **Step 6 — Docker** — deliverable Dockerfile + Compose (app + PostgreSQL).
 - [ ] **Step 7 — Docs** — architecture diagram + final run instructions.
 - [ ] **Step 8 — Bonus** — alternative data adapters (SQLAlchemy Core) behind the same port.
@@ -138,6 +138,26 @@ The third-party email adapter — the SMTP service is modelled as an external **
 - **Tests** — unit tests via **httpx2 `MockTransport`** (request shape, error mapping, port
   conformity); no network required.
 
+## REST (step 5)
+
+The HTTP boundary — FastAPI wired to the use cases:
+
+- **Endpoints** — `POST /api/v1/users` (register → `201` + `UserResponse`) and
+  `POST /api/v1/users/activation` (activate → `200`; **Basic Auth** carries the credentials,
+  the body carries the code).
+- **Schemas** — request/response DTOs on a **camelCase** wire base; `UserResponse` never
+  exposes the password hash.
+- **Error mapping** — a single handler turns each `DomainError` into its HTTP status
+  (409 / 401 / 400 / 410 / 502), with a `WWW-Authenticate: Basic` challenge on 401.
+- **Wiring** — the lifespan opens the asyncpg pool and the httpx2 email client; per-request
+  `Depends` build the use cases, typed on the **input ports**, so mypy checks the
+  adapter↔contract conformity at the injection site.
+- **Gateway adapters** — `SystemClock`, `Uuid7Generator`, `SecretsCodeGenerator` (`secrets`),
+  `Argon2PasswordHasher`, `LoggingEventPublisher`.
+- **Tests** — in-process endpoint tests (TestClient + stubbed use cases) cover every status and
+  error mapping; a **real-stack end-to-end** journey (pytest-bdd) registers, reads the code from
+  **Mailpit**, and activates — skipped automatically when the stack is down.
+
 ## Quickstart
 
 > Requires only **Docker** and **Docker Compose**.
@@ -149,7 +169,8 @@ make run       # run the API on http://localhost:8000
 
 Interactive API docs: <http://localhost:8000/docs>
 
-_(So far the API only exposes `GET /health`; the registration endpoints come next.)_
+Try it: `POST /api/v1/users` to register, read the code in **Mailpit** (<http://localhost:8025>),
+then `POST /api/v1/users/activation` (Basic Auth) to activate.
 
 ## Development
 

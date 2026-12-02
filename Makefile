@@ -33,8 +33,12 @@ test-integration: ## Run integration tests against an ephemeral PostgreSQL
 		docker compose -f docker/compose.test.yml down; \
 		exit $$status
 
-test-e2e: ## Run end-to-end BDD tests
-	uv run pytest tests/e2e -m e2e
+test-e2e: ## Run end-to-end BDD tests against the real stack (PostgreSQL + Mailpit)
+	docker compose -f docker/compose.test.yml up -d --wait
+	uv run pytest tests/e2e -m e2e; \
+		status=$$?; \
+		docker compose -f docker/compose.test.yml down; \
+		exit $$status
 
 test-all: ## Run the whole test suite
 	uv run pytest

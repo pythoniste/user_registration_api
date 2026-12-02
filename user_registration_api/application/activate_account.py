@@ -13,6 +13,7 @@ from user_registration_api.domain import (
 )
 
 if TYPE_CHECKING:
+    from user_registration_api.domain import User
     from user_registration_api.domain.outputs import Clock, EventPublisher, PasswordHasher, UnitOfWork
 
 __all__ = ["ActivateAccount"]
@@ -40,7 +41,7 @@ class ActivateAccount:
         self._password_hasher = password_hasher
         self._event_publisher = event_publisher
 
-    async def activate(self, email: str, password: str, code: str) -> None:
+    async def activate(self, email: str, password: str, code: str) -> User:
         """Activate the account identified by ``email`` / ``password``."""
         now = self._clock.now()
         async with self._uow as uow:
@@ -59,3 +60,4 @@ class ActivateAccount:
         await self._event_publisher.publish(
             UserActivatedEvent(occurred_at=now, user_public_id=user.public_id),
         )
+        return user
